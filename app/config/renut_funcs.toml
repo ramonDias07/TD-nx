@@ -1,0 +1,7 @@
+# td-nx: named functions and function boundaries of The Darkness (docs/td-notes.md, "Code generation").
+[functions]
+# First codegen (2026-12-10): "b 0x828BC2A0 from 0x828BCC04 - target not in any function" (UnresolvedCall). Twin
+# this-adjust thunks laid back to back (tools/ppc_dis.py): 0x828BC298 `addi r3,r3,4; b 0x828B3130` and
+# 0x828BC2A0 `addi r3,r3,4; b 0x828B3220`; the analysis took the second as part of the first. It is reached only by
+# the tail jump of another thunk, 0x828BCC00 `addi r3,r3,-4; b 0x828BC2A0`.
+"0x828BC2A0" = { }

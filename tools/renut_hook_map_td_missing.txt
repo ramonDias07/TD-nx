@@ -1,0 +1,42 @@
+# The Darkness (XDK 2.0.5759) addresses for the 38 renut hook names that sig5632 did not find.
+# Format: <Name> <Katamari addr> <TD addr or -> <certainty: sig|strong|weak> <boundary: ok|needs> <evidence>
+# A sliding struct-mask scan of 0x82850000-0x82880000 found 0 exact signatures, so no line is "sig".
+# n = generated instruction count in TD vs Katamari table count.
+D3DDevice_UnsetAll 824D0488 8285E138 strong ok n70/68; calls SetRenderTarget/SetDepthStencil/SetVS/SetPS/SetIndices/SetStreamSource/SetTexture; called by Uninitialize 82870080; neighbour prediction exact
+Direct3D_CreateDevice 824D0598 8285DF90 strong ok n58/45; XMemAlloc+memset+device init 8286FD68/8286FFC8; single game caller 8279E658
+D3DSurface_UnlockRect 824D0700 - weak ok not linked/inlined: game 8226A520 tail-calls UnlockResource 8285A7F8 directly; no 6-insn thunk in TD texture block
+D3D_GetLevelLayout 824D0E90 828639A0 strong ok n242/241; after GetMipTailLevelOffsetCoords; calls GetTextureDimensions/AlignTextureDimensions/BlockSize; called by Get2D/Get3DSurfaceDesc
+D3D_GetSubresourceLayout 824D1458 82863F68 strong ok n284/303; after Get3DSurfaceDesc; called by LockSurface, GetSurfaceLevel, Resolve
+D3D_LockSurface 824D1918 828643D8 strong ok n50/50; calls GetSubresourceLayout, BlockSize, LockResource; called by Lock2DSurface and game 8226A2D8
+D3D_Lock3DSurface 824D1A70 - weak ok not linked: Lock2DSurface 828644A0 is followed by SetTextureHeader 82864530; only Lock2DSurface and game call LockSurface
+D3DTexture_GetSurfaceLevel 824D2090 82864AA8 strong ok n52/46; GetSubresourceLayout(this,0,level), alloc 0x30, parent at +24, AddRef
+D3DCubeTexture_GetCubeMapSurface 824D2160 - weak ok not linked: no slot in TD texture block, no other GetSubresourceLayout caller
+D3DVolumeTexture_GetVolumeLevel 824D2228 - weak ok not linked: same as GetCubeMapSurface
+D3DDevice_CreateSurface 824D23F8 82864CD8 strong ok n90/74; called twice by InitializePresentationParameters 8286F970
+D3DSurface_LockRect 824D25B8 - weak ok not linked/inlined: game 8226A2D8 calls Lock2DSurface/LockSurface directly; no 8-insn thunk in block
+D3DVolume_LockBox 824D2620 - weak ok not linked: no slot (Surface_GetDesc 82864E40 -> Volume_GetDesc 82864ED8 -> SetTexture 82864F20 contiguous)
+D3DDevice_SetTexture_Inline 824A3D40 - weak ok not present: all 7 SetTexture 82864F20 callers are full functions (no 6-insn thunk); game inlines it
+D3DDevice_SetVertexShaderConstantB 824D4470 - weak ok not linked: no D3D-region code writes bool constants at device+0x2780 (only reads in DrawVertices 82868C00/DrawIndexedVertices 82868FE8)
+D3DDevice_SetPixelShaderConstantB 824D44D0 - weak ok not linked: same, device+0x2790 never written by D3D code
+D3DDevice_BeginVertices 824D92B8 - weak ok probably not linked: no candidate, no EndVertices ring pattern (lwz 0x34xx; stw +48) anywhere
+D3DDevice_DrawVerticesUP 824D9758 - weak ok probably not linked: no candidate (would use BeginVertices path)
+D3DDevice_DrawIndexedVertices 824DA0F0 82868FE8 strong ok n278/278; same helper pattern as DrawVertices 82868C00; game callers 8225DBC8..8225E2F0
+D3DDevice_DrawIndexedTessellatedVertices 824DA9C0 - weak ok not linked: shared draw helpers 82872238/828714A0/82871340 called only by DrawVertices/DrawIndexedVertices
+D3DResource_Destroy 824DB028 8285A368 strong ok n128/121; only caller D3DResource_Release; calls BlockOnFence
+D3D_LockResource 824DB210 8285A568 strong ok n164/141; called by VB_Lock, IB_Lock, LockSurface
+D3D_UnlockResource 824DB448 8285A7F8 strong ok n70/65; tail target of VB_Unlock, ConstantBuffer_Unlock, ArrayTexture_UnlockRect
+D3D_ResetAllState 824DE3C0 8285E250 strong ok n74/61; (device, r4 skip flag: emits packets only if r4==0), calls KickOff+SetSurfaceClip; called near end of device init 8286FD68 and by BeginTiling/EndTiling/Swap
+D3D_CDevice_BlockOnFence 824DFC48 8285D568 strong ok n54/49; r3 device, r4 fence, r5 type; compares fence with device+10908, KickOff, CBlocker_Check; 13 callers incl. Destroy/LockResource/Swap
+D3D_CDevice_KickOff 824E0298 8285D468 strong ok n64/63; calls KickOffSegment; 47 callers (IsFencePending, InsertCallback, BeginRingBig...)
+D3DDevice_BlockUntilIdle 824E0518 8285D868 strong ok n30/29; KickOff + BlockOnFence; called by SetRingBufferParameters, 82876080 (VdRetrainEDRAM), Uninitialize
+D3DDevice_SetRingBufferParameters 824E05E8 8285D9B0 strong ok n274/260; only VdInitializeRingBuffer caller; directly after InsertCallback as in Katamari
+D3D_InitializeApiState 824E11A0 8286F690 strong ok n184/154; called by both device inits; calls SetTexture, SetScreenExtentQueryMode, SetShaderGPRAllocation
+D3D_InitializePresentationParameters 824E1408 8286F970 strong ok n174/143; VdQueryVideoMode, CreateTexture, CreateSurface x2, SetRenderTarget, SetDepthStencil, SetGammaRamp
+D3D_CDevice_Uninitialize 824E1B50 82870080 strong ok n166/111; VdShutdownEngines, VdSetGraphicsInterruptCallback, UnsetAll, BlockUntilIdle; caller D3DDevice_Release
+D3DDevice_GetDeviceCaps 824E6410 - weak ok not found: no 'li r5,304' + tail memcpy anywhere (only memset users 82911500 game, others game); probably not linked
+D3DDevice_Swap 824E8E90 82867620 strong ok n454/357; only VdSwap caller (+2B4); called by Present
+D3DDevice_Present 824E9428 82867D38 strong ok n82/76; SetRenderTarget, SyncToPresentationInterval, Resolve, KickOff, SetViewport, SetScissorRect, Swap; game caller 828E6908
+D3D_XenonGpu_Initialize 824ED278 82876168 strong ok n116/116; called by both device inits 8286FD68/8286FFC8; calls KickOff
+D3DDevice_BeginTiling 824EFBC8 82865208 strong ok n352/353; args r4..r9,f1; SetViewport/SetScissorRect/ClearF; 8 game sites paired with EndTiling
+D3DDevice_EndTiling 824F0150 82865788 strong ok n202/304; same 6 game callers as BeginTiling; TD reads only r3 and does not resolve (game passes r4-r10=0 and calls Resolve separately) - RAW hook must not rely on args
+D3DDevice_Resolve 824F12B8 82865FD0 strong ok n930/913; called by Present and game; calls GetSubresourceLayout, SetSurfaceClip

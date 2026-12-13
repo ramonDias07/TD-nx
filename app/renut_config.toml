@@ -1,0 +1,50 @@
+# td-nx (The Darkness, Xbox 360, title ID and XDK: TD: to fill) - ReXGlue codegen configuration.
+# Rebased on renut_nx_ultimate_base. The project keeps the base's internal name "renut" (generated/renut_*.h, the renut /
+# renut_recomp targets, out/renut_image.bin) so the base's CMake, post-codegen passes and renderer glue work unchanged.
+# Everything that named a Beautiful Katamari address (the non_argument_as_local_keep list, setjmp / longjmp, function
+# boundaries, switch tables) was taken out; this game's own are found by tools/ and written down in docs/td-notes.md.
+
+includes = [
+"config/renut_funcs.toml",
+"config/renut_hooks.toml",
+"overrides.toml",
+]
+
+# The base's optimised codegen keys that need no per-game audit (they change how the C++ is written, not what the
+# guest sees; banjo-nx's renut_config.toml carries the reasoning and the console measurements for each):
+cr_as_local = true
+ctr_as_local = true
+xer_as_local = true
+reserved_as_local = true
+skip_msr = true
+dform_disp_split = true
+fctiwz_inline = true
+fcti_inline = true
+dcbt_prefetch = true
+rotate_word_shifts = true
+fp_compares_modeless = true
+fp_mode_lookahead = true
+fp_mode_lookahead_past_branch = true
+fp_copy_pairs = true
+fp_copy_forwarding = true
+div_inline = true
+fp_moves_modeless = true
+
+# The register "diet" keys. Each needs an audit of THIS game's code (docs/td-notes.md, "Code generation"):
+#   - non_volatile_as_local: r14-r31, f14-f31, v14-v31 / v64-v127 as C++ locals (tools/read_before_write.py on code
+#     generated WITH the option lists the split pieces that need share_registers). v64-v127 stay in ctx in every function
+#     (a codec may keep constants in them across calls).
+#   - elide_lr_stores: no `ctx.lr = <return address>` before every call: the link register must be read only by
+#     prologue saves, setjmp / longjmp (handled at their call sites by the codegen) and the C runtime's exception helpers.
+#   - non_argument_as_local: r0, r2, r11, r12, f0, v32-v63 as C++ locals; tools/non_argument_audit.py on code generated
+#     WITHOUT it, then tools/diet_keep_list.py writes the non_argument_as_local_keep list.
+non_volatile_as_local = true
+non_volatile_as_local_keep = ["v64-v127"]
+elide_lr_stores = true
+non_argument_as_local = false
+
+project_name = "renut"
+file_path = "assets/default.xex"
+out_directory_path = "generated"
+
+[functions]
